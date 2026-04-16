@@ -4,30 +4,27 @@
  */
 
 const AIService = {
-    // Gemini API Configuration
-    API_KEY: '', // User will need to set their API key
+    API_KEY: '',
     API_URL: 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent',
 
-    // Set API Key
     setApiKey(key) {
         this.API_KEY = key;
-        localStorage.setItem('gemini_api_key', key);
+        if (typeof window !== 'undefined') {
+            localStorage.setItem('gemini_api_key', key);
+        }
     },
 
-    // Get stored API Key
     getApiKey() {
-        if (!this.API_KEY) {
+        if (!this.API_KEY && typeof window !== 'undefined') {
             this.API_KEY = localStorage.getItem('gemini_api_key') || '';
         }
         return this.API_KEY;
     },
 
-    // Check if API key is configured
     isConfigured() {
         return this.getApiKey().length > 0;
     },
 
-    // Generate budget opinion using Gemini API
     async getBudgetOpinion(plotData, projectDetails) {
         if (!this.isConfigured()) {
             throw new Error('API key not configured. Please set your Gemini API key in settings.');
@@ -38,15 +35,9 @@ const AIService = {
         try {
             const response = await fetch(`${this.API_URL}?key=${this.getApiKey()}`, {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
+                headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                    contents: [{
-                        parts: [{
-                            text: prompt
-                        }]
-                    }],
+                    contents: [{ parts: [{ text: prompt }] }],
                     generationConfig: {
                         temperature: 0.7,
                         maxOutputTokens: 2048,
@@ -73,7 +64,6 @@ const AIService = {
         }
     },
 
-    // Build the prompt for budget analysis
     buildBudgetPrompt(plotData, projectDetails) {
         return `You are an expert construction budget advisor. Analyze the following property and project details to provide a comprehensive budget opinion and suggestions.
 
@@ -118,15 +108,12 @@ Please provide your analysis in the following JSON format:
 Ensure your estimates are realistic and based on current construction industry standards. Consider regional variations in costs.`;
     },
 
-    // Parse AI response and extract structured data
     parseAIResponse(text) {
         try {
-            // Try to extract JSON from the response
             const jsonMatch = text.match(/\{[\s\S]*\}/);
             if (jsonMatch) {
                 return JSON.parse(jsonMatch[0]);
             }
-            // If no JSON found, return formatted text response
             return {
                 overallAdvice: text,
                 estimatedBudgetRange: null,
@@ -150,7 +137,6 @@ Ensure your estimates are realistic and based on current construction industry s
         }
     },
 
-    // Get material cost estimates
     async getMaterialEstimates(plotData, constructionType) {
         if (!this.isConfigured()) {
             throw new Error('API key not configured');
@@ -177,7 +163,7 @@ Provide estimates in JSON format:
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
                     contents: [{ parts: [{ text: prompt }] }],
-                    generationConfig: { temperature: 0.5, maxOutputTokens: 1024 }
+                    generationConfig: { temperature: 0.7, maxOutputTokens: 1024 }
                 })
             });
 
@@ -189,7 +175,6 @@ Provide estimates in JSON format:
         }
     },
 
-    // Ask custom budget question
     async askBudgetQuestion(plotData, question) {
         if (!this.isConfigured()) {
             throw new Error('API key not configured');
@@ -223,5 +208,4 @@ Provide a helpful, detailed response with specific budget considerations and rec
     }
 };
 
-// Initialize API key from storage
 AIService.getApiKey();
